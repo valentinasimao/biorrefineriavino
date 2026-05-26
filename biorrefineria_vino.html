@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biorrefinería de Residuos de Vino</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f7f6f2;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #2d6a4f;
+    color: #fff;
+    padding: 28px 40px 22px;
+  }
+  header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  header p  { font-size: 13px; opacity: .82; }
+
+  .tab-bar {
+    display: flex;
+    background: #245e43;
+    border-bottom: 2px solid #1a4a33;
+    padding: 0 40px;
+    gap: 4px;
+  }
+  .tab-bar button {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,.65);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 10px 18px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: color .2s, border-color .2s;
+    margin-bottom: -2px;
+  }
+  .tab-bar button.active {
+    color: #fff;
+    font-weight: 700;
+    border-bottom-color: #74c69d;
+  }
+  .tab-bar button:hover:not(.active) { color: rgba(255,255,255,.9); }
+
+  .panel { display: none; padding: 30px 40px 50px; }
+  .panel.active { display: block; }
+
+  /* ── DIAGRAM TAB ── */
+  .diagram-wrap {
+    background: #fff;
+    border-radius: 12px;
+    padding: 30px 20px 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.08);
+    overflow-x: auto;
+  }
+  svg { display: block; }
+
+  /* ── PROCESS CARDS TAB ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    border-left: 5px solid #2d6a4f;
+    padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  }
+  .card.streams { border-left-color: #1d6fa3; }
+  .card.residues { border-left-color: #b45309; }
+  .card.energy  { border-left-color: #7c3aed; }
+  .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .card .process-tag {
+    display: inline-block;
+    font-size: 11px;
+    background: #e8f5ee;
+    color: #1a5c36;
+    border-radius: 4px;
+    padding: 2px 7px;
+    margin-bottom: 8px;
+  }
+  .card.streams .process-tag { background: #e0f0fb; color: #0d4d75; }
+  .card.residues .process-tag { background: #fef3e0; color: #7c3d00; }
+  .card.energy  .process-tag { background: #f0ebff; color: #4c1d95; }
+  .card p { font-size: 12.5px; line-height: 1.6; color: #444; }
+  .card .products-list {
+    margin-top: 9px;
+    font-size: 12px;
+    color: #1a5c36;
+    font-weight: 600;
+  }
+  .card .products-list span {
+    display: inline-block;
+    background: #d1fae5;
+    border-radius: 3px;
+    padding: 1px 6px;
+    margin: 2px 3px 2px 0;
+  }
+  .card.streams .products-list { color: #0d4d75; }
+  .card.streams .products-list span { background: #dbeafe; }
+  .card.energy .products-list { color: #4c1d95; }
+  .card.energy .products-list span { background: #ede9fe; }
+
+  /* ── VALUE TABLE TAB ── */
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  thead tr { background: #2d6a4f; color: #fff; }
+  thead th { padding: 12px 16px; font-size: 13px; text-align: left; font-weight: 700; }
+  tbody tr:nth-child(even) { background: #f5faf7; }
+  tbody td { padding: 11px 16px; font-size: 12.5px; border-bottom: 1px solid #e8ede9; color: #1a1a1a; }
+  tbody td strong { color: #1a5c36; }
+
+  /* ── LIMITATIONS TAB ── */
+  .lim-section { margin-bottom: 24px; }
+  .lim-section h3 { font-size: 14px; font-weight: 700; color: #2d6a4f; margin-bottom: 10px; border-bottom: 1px solid #c8e6c9; padding-bottom: 5px; }
+  .lim-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: #fff; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    font-size: 12.5px; line-height: 1.6; color: #333;
+  }
+  .lim-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── REFERENCES TAB ── */
+  .ref-list { list-style: none; }
+  .ref-list li {
+    background: #fff; border-radius: 8px; padding: 12px 16px; margin-bottom: 9px;
+    font-size: 12.5px; line-height: 1.6; color: #333;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .ref-list li span { font-weight: 700; color: #1a5c36; margin-right: 6px; }
+
+  /* ── TOOLTIP ── */
+  #tooltip {
+    position: fixed;
+    display: none;
+    background: #1a3a2a;
+    color: #fff;
+    border-radius: 8px;
+    padding: 12px 16px;
+    max-width: 300px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    pointer-events: none;
+    z-index: 9999;
+    box-shadow: 0 4px 20px rgba(0,0,0,.25);
+  }
+  #tooltip strong { display: block; margin-bottom: 4px; font-size: 13px; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    margin-bottom: 16px; font-size: 11.5px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍷 Biorrefinería de Residuos de la Producción de Vino</h1>
+  <p>Diagrama de flujo integrado — Actividad 3 · Biorrefinería a partir de residuos</p>
+</header>
+
+<div class="tab-bar">
+  <button class="active" onclick="showTab('diagram')">Diagrama de flujo</button>
+  <button onclick="showTab('processes')">Procesos detallados</button>
+  <button onclick="showTab('value')">Productos y valor</button>
+  <button onclick="showTab('limits')">Limitaciones</button>
+  <button onclick="showTab('refs')">Referencias</button>
+</div>
+
+<!-- ─────────────────── DIAGRAM ─────────────────── -->
+<div id="tab-diagram" class="panel active">
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#2d6a4f"></div> Residuos de entrada</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1d6fa3"></div> Procesos principales</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#c2460b"></div> Productos de alto valor</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div> Bioenergía</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#888"></div> Subproductos / aguas</div>
+  </div>
+  <div class="diagram-wrap">
+<svg width="100%" viewBox="0 0 1100 1060" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Diagrama de biorrefinería de residuos de vino</title>
+<desc>Flujo integrado desde los residuos de producción de vino (orujo, lías, escobajos, aguas residuales) hasta productos de valor: aceite, polifenoles, ácido tartárico, etanol, ácido succínico, biogás, biochar y compost.</desc>
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+
+<!-- ═══════════ ROW 0: RESIDUOS ENTRADA ═══════════ -->
+<!-- Orujo -->
+<g id="n-orujo" class="node" style="cursor:pointer" onmouseenter="tip(event,'Orujo de uva (grape marc)','Sólido formado por pieles, semillas, pulpa y escobajos tras el prensado. Representa ~20% del volumen total de uva procesada.')" onmouseleave="htip()">
+  <rect x="30" y="30" width="180" height="52" rx="8" fill="#2d6a4f" stroke="#1a4a33" stroke-width="1"/>
+  <text x="120" y="52" text-anchor="middle" fill="#fff" font-family="Arial" font-size="13" font-weight="700" dominant-baseline="central">Orujo de uva</text>
+  <text x="120" y="70" text-anchor="middle" fill="#a8d5b5" font-family="Arial" font-size="11" dominant-baseline="central">(pieles, semillas, escobajos)</text>
+</g>
+<!-- Lías -->
+<g id="n-lias" style="cursor:pointer" onmouseenter="tip(event,'Lías de vino (wine lees)','Sedimento líquido compuesto por levaduras muertas, partículas sólidas de uva, ácidos orgánicos (tartárico, láctico) y etanol (4-5 % v/v). ~5 kg por cada hL de vino.')" onmouseleave="htip()">
+  <rect x="290" y="30" width="160" height="52" rx="8" fill="#2d6a4f" stroke="#1a4a33" stroke-width="1"/>
+  <text x="370" y="52" text-anchor="middle" fill="#fff" font-family="Arial" font-size="13" font-weight="700" dominant-baseline="central">Lías de vino</text>
+  <text x="370" y="70" text-anchor="middle" fill="#a8d5b5" font-family="Arial" font-size="11" dominant-baseline="central">(levaduras + ácido tartárico)</text>
+</g>
+<!-- Aguas residuales -->
+<g id="n-agua" style="cursor:pointer" onmouseenter="tip(event,'Aguas residuales de bodega','Efluentes con alta carga orgánica (DQO 1.500–20.000 mg/L), polifenoles y alcoholes. Estacionales: mayor volumen en vendimia.')" onmouseleave="htip()">
+  <rect x="530" y="30" width="190" height="52" rx="8" fill="#2d6a4f" stroke="#1a4a33" stroke-width="1"/>
+  <text x="625" y="52" text-anchor="middle" fill="#fff" font-family="Arial" font-size="13" font-weight="700" dominant-baseline="central">Aguas residuales</text>
+  <text x="625" y="70" text-anchor="middle" fill="#a8d5b5" font-family="Arial" font-size="11" dominant-baseline="central">(alta DQO, fenoles)</text>
+</g>
+<!-- Escobajos / sarmientos -->
+<g id="n-sarm" style="cursor:pointer" onmouseenter="tip(event,'Escobajos y sarmientos','Esqueleto leñoso del racimo (escobajo) y podas de vid (sarmientos). Ricos en lignina, celulosa y taninos condensados. Se separan antes del prensado.')" onmouseleave="htip()">
+  <rect x="800" y="30" width="195" height="52" rx="8" fill="#2d6a4f" stroke="#1a4a33" stroke-width="1"/>
+  <text x="897" y="52" text-anchor="middle" fill="#fff" font-family="Arial" font-size="13" font-weight="700" dominant-baseline="central">Escobajos / sarmientos</text>
+  <text x="897" y="70" text-anchor="middle" fill="#a8d5b5" font-family="Arial" font-size="11" dominant-baseline="central">(lignina, celulosa, taninos)</text>
+</g>
+
+<!-- ═══════════ ROW 1: SEPARACIÓN PRIMARIA ═══════════ -->
+<!-- Sep. Orujo -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Separación por prensado / centrifugación','El orujo húmedo se separa mecánicamente en fracción sólida (pieles + semillas) y fracción líquida (lías). Etapa clave que define las corrientes posteriores.')" onmouseleave="htip()">
+  <rect x="30" y="140" width="180" height="48" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="120" y="157" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Prensado /</text>
+  <text x="120" y="173" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">centrifugación</text>
+</g>
+<!-- Sep. Lías -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Destilación de lías','Las lías se destilan para recuperar el etanol residual (4–5 % v/v). El concentrado resultante contiene principalmente tartrato de calcio.')" onmouseleave="htip()">
+  <rect x="290" y="140" width="160" height="48" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="370" y="157" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Destilación</text>
+  <text x="370" y="173" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">de lías</text>
+</g>
+<!-- Pretratamiento agua -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Pretratamiento / tamizado','Las aguas residuales pasan por rejillas y tamices para eliminar sólidos gruesos antes del tratamiento biológico.')" onmouseleave="htip()">
+  <rect x="530" y="140" width="190" height="48" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="625" y="157" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Pretratamiento /</text>
+  <text x="625" y="173" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">tamizado</text>
+</g>
+<!-- Deslignificación -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Deslignificación alcalina (NaOH 1,2 % a 70 °C)','Tratamiento alcalino que elimina lignina (~51 %) de los escobajos, liberando una fracción rica en taninos condensados y un hidrolizado celulósico fermentable.')" onmouseleave="htip()">
+  <rect x="800" y="140" width="195" height="48" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="897" y="157" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Deslignificación</text>
+  <text x="897" y="173" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">alcalina (NaOH)</text>
+</g>
+
+<!-- Arrows row0→row1 -->
+<line x1="120" y1="82" x2="120" y2="138" stroke="#555" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="370" y1="82" x2="370" y2="138" stroke="#555" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="625" y1="82" x2="625" y2="138" stroke="#555" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="897" y1="82" x2="897" y2="138" stroke="#555" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+
+<!-- ═══════════ ROW 2: EXTRACCIÓN ═══════════ -->
+<!-- Extracción aceite semillas -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Extracción de aceite de semilla (CO₂ supercrítico / hexano)','Las semillas, previamente separadas de pieles, se someten a extracción supercrítica con CO₂ o con hexano para obtener aceite de semilla de uva (GSO), rico en ácido linoleico (ω-6) y vitamina E.')" onmouseleave="htip()">
+  <rect x="30" y="250" width="210" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="135" y="267" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Extracción aceite</text>
+  <text x="135" y="283" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">semilla (CO₂ supercrítico)</text>
+</g>
+<!-- Extracción polifenoles pieles -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Extracción de polifenoles (EtOH/agua)','Las pieles agotadas se extraen con mezclas etanol-agua para recuperar antocianinas, resveratrol, quercetina y proantocianidinas. Proceso a temperatura controlada (40–60 °C) para preservar la actividad antioxidante.')" onmouseleave="htip()">
+  <rect x="270" y="250" width="210" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="375" y="267" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Extracción polifenoles</text>
+  <text x="375" y="283" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">(pieles — EtOH/agua)</text>
+</g>
+<!-- Rec. ácido tartárico -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Recuperación de ácido tartárico','El tartrato de calcio del concentrado de lías se acidifica (H₂SO₄) para obtener ácido tartárico cristalizado. El proceso incluye filtración, decoloración con carbón activo y cristalización.')" onmouseleave="htip()">
+  <rect x="510" y="250" width="200" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="610" y="267" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Recuperación</text>
+  <text x="610" y="283" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">ácido tartárico</text>
+</g>
+<!-- Hidrólisis enzimática -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Hidrólisis enzimática (celulasas / hemicelulasas)','El sólido deslignificado (celulosa + hemicelulosa) se hidroliza enzimáticamente para producir azúcares fermentables (glucosa, xilosa). Rinde hasta 40 g/L de azúcares totales.')" onmouseleave="htip()">
+  <rect x="750" y="250" width="225" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="862" y="267" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Hidrólisis enzimática</text>
+  <text x="862" y="283" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">(celulasas / hemicelulasas)</text>
+</g>
+
+<!-- arrows row1→row2 -->
+<line x1="80" y1="188" x2="80" y2="248" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<text x="83" y="222" fill="#666" font-family="Arial" font-size="10">semillas</text>
+<line x1="155" y1="188" x2="340" y2="248" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<text x="210" y="228" fill="#666" font-family="Arial" font-size="10">pieles</text>
+<line x1="370" y1="188" x2="600" y2="248" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<text x="430" y="222" fill="#666" font-family="Arial" font-size="10">tartrato Ca</text>
+<line x1="897" y1="188" x2="862" y2="248" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+
+<!-- ═══════════ ROW 3: FERMENTACIÓN / DIGESTIÓN ═══════════ -->
+<!-- Fermentación alcohólica residuos -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Fermentación alcohólica (S. cerevisiae)','Los azúcares del hidrolizado (lías agotadas + escobajos hidrolizados) se fermentan con Saccharomyces cerevisiae para producir bioetanol (2G). Temperatura óptima 30–35 °C, pH 4,5–5,5.')" onmouseleave="htip()">
+  <rect x="30" y="370" width="210" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="135" y="387" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Fermentación alcohólica</text>
+  <text x="135" y="403" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">(S. cerevisiae)</text>
+</g>
+<!-- Fermentación ác. succínico -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Fermentación de ácido succínico (A. succinogenes)','Los azúcares residuales del hidrolizado se fermentan con Actinobacillus succinogenes para producir ácido succínico (monómero biopolímero). Rendimiento reportado: 37 g/L.')" onmouseleave="htip()">
+  <rect x="280" y="370" width="215" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="387" y="387" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Fermentación ác. succínico</text>
+  <text x="387" y="403" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">(A. succinogenes)</text>
+</g>
+<!-- Digestión anaerobia aguas -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Digestión anaerobia (UASB / CSTR)','Las aguas residuales de bodega y las vinazas de destilación se someten a digestión anaerobia para producir biogás (CH₄ 60–70 %) y un efluente con menor carga orgánica. Temperatura mesofílica 35 °C.')" onmouseleave="htip()">
+  <rect x="540" y="370" width="210" height="52" rx="8" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/>
+  <text x="645" y="387" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Digestión anaerobia</text>
+  <text x="645" y="403" text-anchor="middle" fill="#d8b4fe" font-family="Arial" font-size="11" dominant-baseline="central">(UASB / CSTR)</text>
+</g>
+<!-- Pirólisis / compostaje sólidos residuales -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Pirólisis lenta (400–550 °C) + compostaje','Los sólidos agotados (orujo sin aceite/polifenoles, lignina) se pirolisan para obtener biochar y bio-oil. El lodo digerido se composita para producir biosólido/fertilizante orgánico.')" onmouseleave="htip()">
+  <rect x="790" y="370" width="220" height="52" rx="8" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/>
+  <text x="900" y="387" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Pirólisis / compostaje</text>
+  <text x="900" y="403" text-anchor="middle" fill="#d8b4fe" font-family="Arial" font-size="11" dominant-baseline="central">(sólidos residuales)</text>
+</g>
+
+<!-- arrows row2→row3 -->
+<!-- pieles agotadas → fermentación alcohólica -->
+<line x1="135" y1="302" x2="135" y2="368" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<text x="138" y="340" fill="#666" font-family="Arial" font-size="10">pieles agotadas</text>
+<!-- polifenoles → rec tartárico already done; hidrolizado → ác. succínico -->
+<line x1="862" y1="302" x2="387" y2="368" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<text x="650" y="345" fill="#666" font-family="Arial" font-size="10">hidrolizado</text>
+<!-- aguas pretratadas → digestión anaerobia -->
+<line x1="625" y1="188" x2="645" y2="368" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<!-- sólidos orujo → pirólisis -->
+<line x1="155" y1="302" x2="900" y2="368" stroke="#aaa" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arr)" fill="none"/>
+
+<!-- ═══════════ ROW 4: PURIFICACIÓN ═══════════ -->
+<!-- Dest./deshidratación etanol -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Destilación + deshidratación de bioetanol','El caldo de fermentación se destila para concentrar el etanol, seguido de deshidratación (zeolitas o pervaporación) para obtener bioetanol ≥99,5 % (calidad combustible o disolvente industrial).')" onmouseleave="htip()">
+  <rect x="30" y="490" width="210" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="135" y="507" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Destilación /</text>
+  <text x="135" y="523" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">deshidratación etanol</text>
+</g>
+<!-- Purificación ác. succínico -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Purificación de ácido succínico (cristalización)','El caldo de fermentación se acidifica y somete a nanofiltración + cristalización para obtener ácido succínico de alta pureza (>98 %), apto para la síntesis de biopolímeros (PBS) y aditivos alimentarios.')" onmouseleave="htip()">
+  <rect x="280" y="490" width="215" height="52" rx="8" fill="#1d6fa3" stroke="#0d5080" stroke-width="1"/>
+  <text x="387" y="507" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Purificación</text>
+  <text x="387" y="523" text-anchor="middle" fill="#cce5f8" font-family="Arial" font-size="11" dominant-baseline="central">ác. succínico (cristal.)</text>
+</g>
+<!-- Purificación cogeneración biogás -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Cogeneración / upgrading biogás','El biogás (CH₄ + CO₂) se puede quemar directamente en motor CHP para generar electricidad y calor (calor recuperado para los procesos de destilación), o upgradear a biometano inyectable en red.')" onmouseleave="htip()">
+  <rect x="540" y="490" width="210" height="52" rx="8" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/>
+  <text x="645" y="507" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Cogeneración /</text>
+  <text x="645" y="523" text-anchor="middle" fill="#d8b4fe" font-family="Arial" font-size="11" dominant-baseline="central">upgrading biogás</text>
+</g>
+
+<!-- arrows row3→row4 -->
+<line x1="135" y1="422" x2="135" y2="488" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<line x1="387" y1="422" x2="387" y2="488" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+<line x1="645" y1="422" x2="645" y2="488" stroke="#555" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+
+<!-- ═══════════ ROW 5: PRODUCTOS DE VALOR ═══════════ -->
+<!-- Aceite semilla uva -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Aceite de semilla de uva (GSO)','Rico en ácido linoleico (65–70 %) y vitamina E. Usos: cosmética (hidratante, antiedad), farmacéutica, alimentación gourmet. Precio mercado: 8–20 €/kg.')" onmouseleave="htip()">
+  <rect x="30" y="620" width="150" height="56" rx="8" fill="#c2460b" stroke="#8b2e06" stroke-width="1"/>
+  <text x="105" y="640" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Aceite semilla</text>
+  <text x="105" y="658" text-anchor="middle" fill="#fcd9c0" font-family="Arial" font-size="10" dominant-baseline="central">uva (GSO)</text>
+</g>
+<!-- Polifenoles / antocianinas -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Extracto polifenólico (resveratrol, antocianinas)','Antioxidantes de alta demanda para cosmética, nutracéutica y farmacéutica. Índice de actividad antioxidante (AAI) 1,4. Precio: 50–500 €/kg según pureza.')" onmouseleave="htip()">
+  <rect x="195" y="620" width="160" height="56" rx="8" fill="#c2460b" stroke="#8b2e06" stroke-width="1"/>
+  <text x="275" y="640" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Polifenoles /</text>
+  <text x="275" y="658" text-anchor="middle" fill="#fcd9c0" font-family="Arial" font-size="10" dominant-baseline="central">antocianinas</text>
+</g>
+<!-- Ácido tartárico -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Ácido tartárico cristalizado','Regulador de acidez (E334). Usos: vitivinicultura (estabilización), alimentaria, farmacéutica, síntesis química. Precio: 3–6 €/kg.')" onmouseleave="htip()">
+  <rect x="370" y="620" width="145" height="56" rx="8" fill="#c2460b" stroke="#8b2e06" stroke-width="1"/>
+  <text x="442" y="640" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Ácido tartárico</text>
+  <text x="442" y="658" text-anchor="middle" fill="#fcd9c0" font-family="Arial" font-size="10" dominant-baseline="central">cristalizado</text>
+</g>
+<!-- Bioetanol -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Bioetanol 2G','Biocombustible o disolvente industrial (≥99,5 % pureza). Computa como biocombustible avanzado bajo la Directiva RED II. Precio referencia: 0,5–0,8 €/L.')" onmouseleave="htip()">
+  <rect x="530" y="620" width="130" height="56" rx="8" fill="#c2460b" stroke="#8b2e06" stroke-width="1"/>
+  <text x="595" y="640" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Bioetanol</text>
+  <text x="595" y="658" text-anchor="middle" fill="#fcd9c0" font-family="Arial" font-size="10" dominant-baseline="central">(2G)</text>
+</g>
+<!-- Ácido succínico -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Ácido succínico bio-based','Monómero para bioplásticos (PBS) y precursor de ≥30 químicos industriales. Mercado global en expansión. Precio: 2,5–4 €/kg (bio-based).')" onmouseleave="htip()">
+  <rect x="675" y="620" width="145" height="56" rx="8" fill="#c2460b" stroke="#8b2e06" stroke-width="1"/>
+  <text x="747" y="640" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Ácido succínico</text>
+  <text x="747" y="658" text-anchor="middle" fill="#fcd9c0" font-family="Arial" font-size="10" dominant-baseline="central">(biopolímeros)</text>
+</g>
+<!-- Taninos condensados -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Extracto de taninos condensados','Curtientes naturales (industria del cuero), adhesivos de madera y agentes clarificantes. Número de Stiasny: 76 %. Precio: 2–8 €/kg.')" onmouseleave="htip()">
+  <rect x="830" y="620" width="160" height="56" rx="8" fill="#c2460b" stroke="#8b2e06" stroke-width="1"/>
+  <text x="910" y="640" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Taninos</text>
+  <text x="910" y="658" text-anchor="middle" fill="#fcd9c0" font-family="Arial" font-size="10" dominant-baseline="central">condensados</text>
+</g>
+
+<!-- Arrows row4→row5 products -->
+<line x1="75" y1="542" x2="75" y2="618" stroke="#c2460b" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="195" y1="542" x2="240" y2="618" stroke="#c2460b" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<!-- tartárico comes from row2 directly -->
+<line x1="610" y1="302" x2="442" y2="618" stroke="#c2460b" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr)" fill="none"/>
+<line x1="135" y1="542" x2="595" y2="618" stroke="#c2460b" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="387" y1="542" x2="747" y2="618" stroke="#c2460b" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<!-- Taninos from row2 deslignificación -->
+<line x1="870" y1="188" x2="910" y2="618" stroke="#c2460b" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr)" fill="none"/>
+<!-- GSO from row2 extracción aceite -->
+<line x1="80" y1="302" x2="80" y2="618" stroke="#c2460b" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<!-- polifenoles from row2 -->
+<line x1="340" y1="302" x2="240" y2="618" stroke="#c2460b" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+
+<!-- ═══════════ ROW 6: BIOENERGÍA + FERTILIZANTE ═══════════ -->
+<!-- Biogás / biometano -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Biogás / biometano','Mezcla CH₄ (60–70 %) + CO₂. Quemado en CHP produce ~2 kWh eléctrico + 2,5 kWh térmico por m³. Purificado: biometano inyectable en red de gas natural.')" onmouseleave="htip()">
+  <rect x="440" y="750" width="180" height="52" rx="8" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/>
+  <text x="530" y="767" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Biogás / biometano</text>
+  <text x="530" y="783" text-anchor="middle" fill="#d8b4fe" font-family="Arial" font-size="11" dominant-baseline="central">(CHP / red gas)</text>
+</g>
+<!-- Biochar -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Biochar','Carbono sólido estable (>70 % C). Usos: enmienda de suelos (mejora retención hídrica y CIC), captura de carbono, filtración de contaminantes. Precio: 1–3 €/kg.')" onmouseleave="htip()">
+  <rect x="660" y="750" width="145" height="52" rx="8" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/>
+  <text x="732" y="772" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Biochar</text>
+  <text x="732" y="790" text-anchor="middle" fill="#d8b4fe" font-family="Arial" font-size="10" dominant-baseline="central">(enmienda suelos)</text>
+</g>
+<!-- Compost / biosólido -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Compost / biosólido (fertilizante orgánico)','El lodo digerido de la DA y el orujo agotado se compostan aeróbicamente para producir un fertilizante orgánico rico en N, P, K aplicable en el viñedo (circularidad).')" onmouseleave="htip()">
+  <rect x="840" y="750" width="175" height="52" rx="8" fill="#7c3aed" stroke="#5b21b6" stroke-width="1"/>
+  <text x="927" y="767" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Compost / biosólido</text>
+  <text x="927" y="783" text-anchor="middle" fill="#d8b4fe" font-family="Arial" font-size="11" dominant-baseline="central">(fertilizante orgánico)</text>
+</g>
+<!-- Agua depurada (efluente) -->
+<g style="cursor:pointer" onmouseenter="tip(event,'Agua depurada / riego','Efluente de la DA con baja DQO residual. Tras tratamiento aeróbico (aireación) cumple parámetros para riego agrícola (Reglamento UE 2020/741) o vertido.')" onmouseleave="htip()">
+  <rect x="185" y="750" width="200" height="52" rx="8" fill="#444" stroke="#222" stroke-width="1"/>
+  <text x="285" y="767" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" font-weight="700" dominant-baseline="central">Agua depurada</text>
+  <text x="285" y="783" text-anchor="middle" fill="#ccc" font-family="Arial" font-size="11" dominant-baseline="central">(riego / vertido)</text>
+</g>
+
+<!-- arrows row4/3 → row6 -->
+<line x1="645" y1="542" x2="530" y2="748" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="900" y1="422" x2="732" y2="748" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="920" y1="422" x2="927" y2="748" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#arr)" fill="none"/>
+<line x1="625" y1="422" x2="285" y2="748" stroke="#444" stroke-width="1.4" marker-end="url(#arr)" fill="none"/>
+
+<!-- ═══════════ LOOP ARROW: agua depurada → viñedo / proceso ═══════════ -->
+<path d="M285 802 L285 870 L100 870 L100 56" stroke="#2d6a4f" stroke-width="1.5" stroke-dasharray="6,4" fill="none" marker-end="url(#arr)"/>
+<text x="148" y="880" fill="#2d6a4f" font-family="Arial" font-size="10" font-weight="600">Circularidad: nutrientes/agua → viñedo</text>
+
+<!-- ═══════════ CALOR recuperado ═══════════ -->
+<path d="M530 750 Q400 700 300 545" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="5,4" fill="none" marker-end="url(#arr)"/>
+<text x="360" y="660" fill="#7c3aed" font-family="Arial" font-size="10">calor recuperado</text>
+
+<!-- ═══════════ TITLE ═══════════ -->
+<text x="550" y="1040" text-anchor="middle" fill="#888" font-family="Arial" font-size="11">Pasa el cursor sobre cada bloque para ver la descripción del proceso</text>
+</svg>
+  </div>
+</div>
+
+<!-- ─────────────────── PROCESSES ─────────────────── -->
+<div id="tab-processes" class="panel">
+  <div class="cards-grid">
+
+    <div class="card">
+      <div class="process-tag">Entrada</div>
+      <h3>Orujo de uva (grape marc)</h3>
+      <p>Fracción sólida del prensado de la uva: pieles (hollejos), semillas, pulpa residual y escobajos. Representa ~20–30 % del peso de la uva procesada. Contiene aceite (semillas), polifenoles (pieles), fibra lignocelulósica y pigmentos.</p>
+      <div class="products-list">→ <span>Aceite semilla</span><span>Polifenoles</span><span>Fibra fermentable</span></div>
+    </div>
+
+    <div class="card">
+      <div class="process-tag">Entrada</div>
+      <h3>Lías de vino (wine lees)</h3>
+      <p>Sedimento líquido acumulado en depósitos tras la fermentación y el envejecimiento. Compuesto principalmente por levaduras muertas (~60–70 %), tartrato de calcio, ácidos orgánicos y etanol residual (4–5 % v/v). Producción: ~5 kg por cada 100 L de vino.</p>
+      <div class="products-list">→ <span>Etanol</span><span>Ácido tartárico</span><span>Biomasa levadura</span></div>
+    </div>
+
+    <div class="card streams">
+      <div class="process-tag">Proceso</div>
+      <h3>Extracción de aceite de semilla (CO₂ supercrítico)</h3>
+      <p>Las semillas separadas de las pieles se extraen con CO₂ supercrítico (35–60 °C, 200–350 bar) o hexano para obtener aceite de semilla de uva (GSO). Sin disolventes residuales, mayor rendimiento de compuestos bioactivos. Rendimiento: ~10–13 % sobre peso seco de semilla.</p>
+      <div class="products-list">→ <span>Aceite semilla de uva</span></div>
+    </div>
+
+    <div class="card streams">
+      <div class="process-tag">Proceso</div>
+      <h3>Extracción de polifenoles (EtOH/agua)</h3>
+      <p>Las pieles agotadas (tras extracción de aceite) se extraen con mezclas etanol-agua (60–80 % EtOH) a 40–60 °C para recuperar antocianinas, resveratrol, quercetina y procianidinas. La extracción asistida por ultrasonidos o microondas mejora rendimiento y reduce tiempos.</p>
+      <div class="products-list">→ <span>Resveratrol</span><span>Antocianinas</span><span>Quercetina</span></div>
+    </div>
+
+    <div class="card streams">
+      <div class="process-tag">Proceso</div>
+      <h3>Deslignificación alcalina (NaOH 1,2 % a 70 °C, 30 min)</h3>
+      <p>Los escobajos y sarmientos se tratan con solución diluida de NaOH para disolver la lignina (~51 % de remoción) y los taninos condensados. El licor resultante contiene taninos con Número de Stiasny de 76 %. El sólido residual es celulosa + hemicelulosa listo para hidrólisis.</p>
+      <div class="products-list">→ <span>Taninos condensados</span><span>Celulosa hidrolizable</span></div>
+    </div>
+
+    <div class="card streams">
+      <div class="process-tag">Proceso</div>
+      <h3>Hidrólisis enzimática (celulasas/hemicelulasas)</h3>
+      <p>El sólido deslignificado se incuba con cócteles enzimáticos (celulasas, xilanasas) a 50 °C, pH 4,8–5,2 durante 48–72 h. Producción de azúcares fermentables (glucosa, xilosa) hasta 40,2 g/L. Los azúcares alimentan las fermentaciones posteriores.</p>
+      <div class="products-list">→ <span>Hidrolizado azucarado</span></div>
+    </div>
+
+    <div class="card streams">
+      <div class="process-tag">Proceso</div>
+      <h3>Destilación de lías + recuperación de ácido tartárico</h3>
+      <p>Las lías se destilan para recuperar etanol. El concentrado rico en tartrato de calcio se acidifica con H₂SO₄, se filtra y se cristaliza para obtener ácido tartárico grado alimentario (&gt;99 % pureza). Producción: ~20 g de ácido tartárico por kg de lías.</p>
+      <div class="products-list">→ <span>Etanol destilado</span><span>Ácido tartárico</span></div>
+    </div>
+
+    <div class="card streams">
+      <div class="process-tag">Proceso</div>
+      <h3>Fermentación de ácido succínico (A. succinogenes)</h3>
+      <p>El hidrolizado azucarado se usa como sustrato en cultivos fed-batch de Actinobacillus succinogenes a 37 °C, pH 6,8, con CO₂ como cosustrato. Rendimiento reportado: 37,2 g/L de ácido succínico. El ácido succínico es monómero para bioplásticos (PBS) y precursor de &gt;30 químicos industriales.</p>
+      <div class="products-list">→ <span>Ácido succínico bio-based</span></div>
+    </div>
+
+    <div class="card energy">
+      <div class="process-tag">Bioenergía</div>
+      <h3>Digestión anaerobia (UASB / CSTR)</h3>
+      <p>Las aguas residuales de bodega (alta DQO: 1.500–20.000 mg/L) y vinazas de destilación se someten a digestión anaerobia mesofílica (35 °C). El reactor UASB es el más eficiente para este tipo de efluentes. Produce biogás (60–70 % CH₄) y un digestato con bajo contenido en materia orgánica.</p>
+      <div class="products-list">→ <span>Biogás</span><span>Digestato</span><span>Agua depurada</span></div>
+    </div>
+
+    <div class="card energy">
+      <div class="process-tag">Bioenergía</div>
+      <h3>Pirólisis lenta de sólidos residuales (400–550 °C)</h3>
+      <p>Los sólidos agotados (orujo sin aceite ni polifenoles, lignina precipitada) se pirolisan en ausencia de oxígeno. Productos: biochar (27–31 % rendimiento, &gt;70 % C estable), bio-oil (32–36 %) y gas de síntesis (3–9 %). El biochar se aplica al viñedo como enmienda del suelo.</p>
+      <div class="products-list">→ <span>Biochar</span><span>Bio-oil</span><span>Syngas</span></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─────────────────── VALUE TABLE ─────────────────── -->
+<div id="tab-value" class="panel">
+  <table>
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Corriente de origen</th>
+        <th>Aplicación principal</th>
+        <th>Precio de mercado</th>
+        <th>Referencia</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Aceite de semilla de uva (GSO)</strong></td><td>Semillas (orujo)</td><td>Cosmética, nutracéutica, alimentación gourmet</td><td>8 – 20 €/kg</td><td>[1,3]</td></tr>
+      <tr><td><strong>Extracto polifenólico</strong> (resveratrol, antocianinas)</td><td>Pieles (orujo)</td><td>Farmacéutica, nutraceutical, cosmética activa</td><td>50 – 500 €/kg</td><td>[1,2,3]</td></tr>
+      <tr><td><strong>Ácido tartárico</strong></td><td>Lías de vino</td><td>Alimentaria (E334), vitivinicultura, farmacéutica</td><td>3 – 6 €/kg</td><td>[1,4]</td></tr>
+      <tr><td><strong>Bioetanol 2G</strong></td><td>Pieles + hidrolizado</td><td>Biocombustible (RED II), disolvente industrial</td><td>0,5 – 0,8 €/L</td><td>[2,3]</td></tr>
+      <tr><td><strong>Ácido succínico bio-based</strong></td><td>Hidrolizado (escobajos)</td><td>Bioplásticos (PBS), aditivos, lubricantes</td><td>2,5 – 4 €/kg</td><td>[1,5]</td></tr>
+      <tr><td><strong>Taninos condensados</strong></td><td>Escobajos / sarmientos</td><td>Curtición, adhesivos madera, clarificación vino</td><td>2 – 8 €/kg</td><td>[1,2]</td></tr>
+      <tr><td><strong>Biogás / biometano</strong></td><td>Aguas residuales + vinazas</td><td>Cogeneración (electricidad + calor), red gas</td><td>0,05 – 0,08 €/kWh</td><td>[4,5]</td></tr>
+      <tr><td><strong>Biochar</strong></td><td>Sólidos agotados (pirólisis)</td><td>Enmienda suelos viñedo, captura carbono</td><td>1 – 3 €/kg</td><td>[3,5]</td></tr>
+      <tr><td><strong>Compost / biosólido</strong></td><td>Digestato DA</td><td>Fertilizante orgánico (circularidad al viñedo)</td><td>0,1 – 0,5 €/kg</td><td>[4,5]</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px; font-size:12px; color:#666;">Nota: los precios son rangos orientativos según calidad y mercado de destino (2023–2024). Fuentes: Filippi et al. (2022), Dimou et al. (2016), ScienceDirect.</p>
+</div>
+
+<!-- ─────────────────── LIMITATIONS ─────────────────── -->
+<div id="tab-limits" class="panel">
+  <div class="lim-section">
+    <h3>Técnicas y de proceso</h3>
+    <div class="lim-item"><div class="lim-icon">⚗️</div><div>La extracción con CO₂ supercrítico requiere equipos de alta presión (200–350 bar) con elevado coste de inversión (CAPEX). Solo justificable a escala industrial con bodegas de gran volumen (≥5.000 hL/año).</div></div>
+    <div class="lim-item"><div class="lim-icon">🧫</div><div>Las fermentaciones (A. succinogenes) son sensibles a inhibidores presentes en el hidrolizado (furfural, HMF, fenoles de la deslignificación). Se requieren etapas de detoxificación que aumentan costes operativos.</div></div>
+    <div class="lim-item"><div class="lim-icon">💧</div><div>Las aguas residuales de bodega tienen composición muy variable y estacional (mayor carga en vendimia). El sistema de DA debe diseñarse para soportar cargas de choque y periodos de poca actividad.</div></div>
+    <div class="lim-item"><div class="lim-icon">🌡️</div><div>La pirólisis requiere secado previo del orujo (humedad &lt;15 %), que consume energía. El balance energético puede no ser favorable si no se recupera el calor de pirolisis en el proceso.</div></div>
+  </div>
+  <div class="lim-section">
+    <h3>Económicas y de mercado</h3>
+    <div class="lim-item"><div class="lim-icon">💶</div><div>El precio de los polifenoles y del ácido tartárico es sensible a la competencia con productores de regiones como Italia y Chile. La volatilidad puede reducir el margen de la biorrefinería.</div></div>
+    <div class="lim-item"><div class="lim-icon">🏭</div><div>El ácido succínico bio-based compite actualmente con el succínico petroquímico (más barato). Su viabilidad económica depende de políticas de incentivo a la bioquímica verde y el precio del petróleo.</div></div>
+    <div class="lim-item"><div class="lim-icon">📦</div><div>La estacionalidad de la producción vitivinícola (vendimia concentrada en 4–8 semanas) obliga a diseñar sistemas de almacenamiento de residuos o a escalar la capacidad de proceso para ese periodo pico.</div></div>
+  </div>
+  <div class="lim-section">
+    <h3>Regulatorias y ambientales</h3>
+    <div class="lim-item"><div class="lim-icon">📋</div><div>El uso del digestato y compost como fertilizante en el viñedo debe cumplir el Reglamento UE 2019/1009 sobre fertilizantes y los límites de metales pesados. Requiere análisis periódico del producto.</div></div>
+    <div class="lim-item"><div class="lim-icon">♻️</div><div>El NaOH de la deslignificación genera aguas alcalinas residuales que necesitan neutralización antes del vertido o reutilización. Gestión del licor negro de deslignificación como subproducto.</div></div>
+    <div class="lim-item"><div class="lim-icon">🌱</div><div>El biochar de pirólisis puede contener HAP (hidrocarburos aromáticos policíclicos) si las temperaturas no se controlan correctamente. Se requiere caracterización antes de aplicar al suelo.</div></div>
+  </div>
+</div>
+
+<!-- ─────────────────── REFERENCES ─────────────────── -->
+<div id="tab-refs" class="panel">
+  <ul class="ref-list">
+    <li><span>[1]</span>Filippi, K. et al. (2022). <em>Integrated biorefinery development using winery waste streams for the production of bacterial cellulose, succinic acid and value-added fractions.</em> Bioresource Technology, 343, 125989. https://doi.org/10.1016/j.biortech.2021.125989</li>
+    <li><span>[2]</span>Beres, C. et al. (2017). <em>Sustainable wineries through waste valorisation: A review of grape marc utilisation for value-added products.</em> Waste Management, 68, 636–650. https://doi.org/10.1016/j.wasman.2017.08.025</li>
+    <li><span>[3]</span>Rodrigues, R.P., Gando-Ferreira, L.M., Quina, M.J. (2022). <em>Increasing value of winery residues through integrated biorefinery processes: a review.</em> Molecules, 27(15), 4709. https://doi.org/10.3390/molecules27154709</li>
+    <li><span>[4]</span>Dimou, C. et al. (2016). <em>Wine lees valorization: Biorefinery development including production of a generic fermentation feedstock employed for poly(3-hydroxybutyrate) synthesis.</em> Food Research International, 85, 48–56.</li>
+    <li><span>[5]</span>Martinez, G.A. et al. (2016). <em>Biorefinery approach for an integrated valorisation of grape pomace in distilleries.</em> Biomass Conversion and Biorefinery. https://doi.org/10.1007/s13399-024-06213-w</li>
+    <li><span>[6]</span>Braga, A. et al. (2018). <em>Grape-seed oil and polyphenols extraction from grape pomace via integrated approach.</em> ACS Sustainable Chemistry & Engineering, 6(12), 16279–16286.</li>
+    <li><span>[7]</span>CEDEX (2013). <em>Ficha técnica: Residuos de la industria vitivinícola.</em> Ministerio de Fomento / Ministerio de Medio Ambiente, España.</li>
+    <li><span>[8]</span>Pérez-Serradilla, J.A., de Castro, M.L. (2008). <em>Role of lees in wine production: A review.</em> Food Chemistry, 111(4), 447–456.</li>
+  </ul>
+</div>
+
+<!-- Tooltip -->
+<div id="tooltip"></div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+const tt = document.getElementById('tooltip');
+function tip(e, title, desc) {
+  tt.innerHTML = '<strong>' + title + '</strong>' + desc;
+  tt.style.display = 'block';
+  moveTip(e);
+}
+function moveTip(e) {
+  let x = e.clientX + 16, y = e.clientY + 12;
+  if (x + 320 > window.innerWidth) x = e.clientX - 330;
+  if (y + 120 > window.innerHeight) y = e.clientY - 130;
+  tt.style.left = x + 'px';
+  tt.style.top  = y + 'px';
+}
+function htip() { tt.style.display = 'none'; }
+document.addEventListener('mousemove', e => { if (tt.style.display !== 'none') moveTip(e); });
+</script>
+</body>
+</html>
